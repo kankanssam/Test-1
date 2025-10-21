@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인공지능기초 교과 1단원</title>
+    <style>
+        /* 기본 & 레이아웃 */
+        :root {
+            --primary-color: #007bff;
+            --light-gray: #f4f4f4;
+            --medium-gray: #ddd;
+            --dark-gray: #333;
+            --correct-color: #28a745;
+            --incorrect-color: #dc3545;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--dark-gray);
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 800px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        main {
+            padding: 30px;
+        }
+
+        /* 화면 전환 */
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+
+        /* 1. 선택 화면 */
+        #selectionScreen h2 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .unit-selection {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .unit-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 20px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .unit-btn:hover {
+            background-color: #0056b3;
+        }
+
+        /* 2. 퀴즈 화면 */
+        #quizHeader {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-gray);
+        }
+        #quizTitle {
+            font-size: 1.5rem;
+        }
+        #progressText {
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        #questionContainer {
+            min-height: 200px;
+            margin-bottom: 20px;
+        }
+        .question-prompt {
+            font-size: 1.3rem;
+            font-weight: 500;
+            margin-bottom: 25px;
+        }
+        /* [수정] 이미지 스타일 제거 */
+
+
+        /* 문제 유형별 스타일 */
+
+        /* 선택형 (MCQ) */
+        .mcq-options {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .mcq-option {
+            border: 2px solid var(--medium-gray);
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mcq-option:hover {
+            background: #f9f9f9;
+            border-color: #aaa;
+        }
+        .mcq-option input {
+            margin-right: 10px;
+        }
+        .mcq-option.selected {
+            border-color: var(--primary-color);
+            background-color: #e6f2ff;
+        }
+
+        /* 단답형 (Short Answer) */
+        .short-answer-input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border: 2px solid var(--medium-gray);
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .short-answer-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        /* 드래그 앤 드롭 (Matching) */
+        .drag-drop-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .drag-container, .drop-container {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .drag-container {
+            background: var(--light-gray);
+            border: 2px dashed var(--medium-gray);
+            min-height: 100px;
+        }
+        .drop-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .draggable {
+            background: white;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            cursor: move;
+            text-align: center;
+            font-weight: 500;
+        }
+        .draggable.dragging {
+            opacity: 0.5;
+        }
+        .drop-zone-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .drop-zone {
+            flex: 1;
+            border: 2px dashed var(--medium-gray);
+            background: #fafafa;
+            min-height: 50px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5px;
+            transition: background-color 0.2s;
+        }
+        .drop-zone.drag-over {
+            background: #e6f2ff;
+        }
+        .drop-definition {
+            flex: 1.5;
+            font-size: 0.95rem;
+        }
+        .drop-zone .draggable { /* 드롭된 아이템 */
+            margin-bottom: 0;
+            cursor: default;
+        }
+
+
+        /* 네비게이션 & 제출 */
+        #navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+        .nav-btn, #submitBtn, #restartBtn {
+            background: var(--dark-gray);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .nav-btn:hover, #submitBtn:hover, #restartBtn:hover {
+            background-color: #555;
+        }
+        .nav-btn:disabled {
+            background-color: var(--medium-gray);
+            cursor: not-allowed;
+        }
+        #submitBtn {
+            display: none; 
+        }
+
+        /* 유형별 결과 화면 */
+        .section-result {
+            text-align: center;
+            padding: 40px 0;
+        }
+        .section-result h2 {
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        .section-score-text {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+        #nextSectionBtn {
+            background: var(--correct-color);
+            color: white;
+            font-size: 1.1rem;
+            padding: 15px 30px;
+        }
+        #nextSectionBtn:hover {
+            background: #218838;
+        }
+
+
+        /* 3. 결과 화면 */
+        #resultScreen {
+            text-align: center;
+        }
+        #resultScreen h2 {
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        #scoreText {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+        /* 최종 점수 세부 내역 */
+        #finalScoreBreakdown {
+            margin-top: -15px;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        #restartBtn {
+            background-color: var(--primary-color);
+        }
+        #restartBtn:hover {
+            background-color: #0056b3;
+        }
+
+        /* 피드백 (지금은 사용되지 않음) */
+        #feedbackContainer {
+            display: none;
+        }
+
+
+        /* 반응형 */
+        @media (max-width: 600px) {
+            body {
+                padding: 0;
+                min-height: 100vh;
+            }
+            #app {
+                border-radius: 0;
+                min-height: 100vh;
+            }
+            main {
+                padding: 20px;
+            }
+            header h1 {
+                font-size: 1.5rem;
+            }
+            .question-prompt {
+                font-size: 1.15rem;
+            }
+            .drag-drop-container {
+                flex-direction: column;
+            }
+            .drop-zone-wrapper {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 5px;
+            }
+            .drop-definition {
+                text-align: center;
+                margin-top: 5px;
+            }
+        }
+			footer {
+            text-align: center;
+            padding: 20px 30px;
+            font-size: 0.9rem;
+            color: #aaa;
+            border-top: 1px solid var(--light-gray);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <header>
+            <h1>1단원 인공지능의 이해</h1>
+        </header>
+
+        <main>
+            <div id="selectionScreen" class="screen active">
+                <h2>풀고 싶은 단원을 선택하세요.</h2>
+                <div class="unit-selection">
+                    <button class="unit-btn" onclick="startQuiz('unit1_1')">1-1. 인공지능의 원리</button>
+                    <button class="unit-btn" onclick="startQuiz('unit1_2')">1-2. 인공지능과 탐색</button>
+                </div>
+            </div>
+
+            <div id="quizScreen" class="screen">
+                <div id="quizHeader">
+                    <h2 id="quizTitle"></h2>
+                    <span id="progressText"></span>
+                </div>
+                
+                <div id="questionContainer"></div>
+
+                <div id="feedbackContainer"></div>
+
+                <div id="navigation">
+                    <button id="prevBtn" class="nav-btn" onclick="changeQuestion(-1)">이전</button>
+                    <button id="submitBtn" onclick="checkAnswer()">정답 확인</button>
+                    <button id="nextBtn" class="nav-btn" onclick="changeQuestion(1)">다음</button>
+                </div>
+            </div>
+
+            <div id="resultScreen" class="screen">
+                <h2>퀴즈 완료!</h2>
+                <p id="scoreText">15 / 15</p>
+                <button id="restartBtn" onclick="restartQuiz()">처음으로</button>
+            </div>
+        </main>
+			<footer>
+            <p>만든이 by 김깐깐</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- 1. 데이터베이스 ---
+        const allQuestions = {
+            'unit1_1': {
+                title: '1-1. 인공지능의 원리',
+                questions: [
+                    // --- 1-1. 선택형 5개 (0-4) ---
+                    {
+                        type: 'mcq',
+                        prompt: '새로운 상황을 이해하고 이에 대한 합리적인 판단과 해결 방법을 이끌어 내는 지적 능력을 무엇이라고 하나요?',
+                        options: ['인공지능', '지능', '학습', '추론'],
+                        answer: '지능'
+                    },
+                    {
+                        type: 'mcq',
+                        prompt: '다음 중 인공지능 시스템의 예로 가장 적절하지 않은 것은?',
+                        options: ['챗봇 시스템', '자율주행 자동차', '맞춤형 도서 추천', '워드 프로세서'],
+                        answer: '워드 프로세서'
+                    },
+                        {
+                        type: 'mcq',
+                        prompt: '화성 탐사 로봇이 센서로 주변을 인식하고 장애물을 피하는 데 사용되는 세부 지능은 무엇인가요?',
+                        options: ['문제 해결', '추론', '학습', '인식'],
+                        answer: '인식'
+                    },
+                    {
+                        type: 'mcq',
+                        prompt: '다음 중 상대방이나 주변 환경과 상호 작용하며 지능적인 판단으로 목표를 달성하는 시스템을 의미하는 용어는?',
+                        options: ['지능형 에이전트', '알고리즘', '데이터베이스', '운영체제'],
+                        answer: '지능형 에이전트'
+                    },
+                    {
+                        type: 'mcq',
+                        prompt: '일반 소프트웨어와 비교할 때, 기계학습 기반의 인공지능 소프트웨어가 가지는 특징으로 옳은 것은?',
+                        options: ['항상 100% 정확한 결과만 출력한다.', '개발자가 모든 동작을 완벽히 파악할 수 있다.', '데이터 기반 모델이므로 작은 오류와 실수가 발생할 수 있다.', '한번 개발되면 절대 수정할 필요가 없다.'],
+                        answer: '데이터 기반 모델이므로 작은 오류와 실수가 발생할 수 있다.'
+                    },
+                    
+                    // --- 1-1. 단답형 5개 (5-9) ---
+                    {
+                        type: 'short',
+                        prompt: '인간의 지능적인 판단과 행위를 컴퓨터로 흉내 내어 구현한 것을 (      )(이)라고 합니다. (한글 4글자)',
+                        answer: '인공지능'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '수집된 데이터를 바탕으로 보고서를 쓰거나 지도를 작성하는 것과 관련된 세부 지능은 (      )입니다. (한글 2글자)',
+                        answer: '생성'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '엑스레이(X-ray) 등 의료용 이미지를 분석하여 의사의 진료를 돕는 것은 인공지능의 (      ) 분야 활용 사례입니다. (한글 2글자)',
+                        answer: '의료'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '장애물을 피해 경로를 변경하며 집안을 청소하는 (      )(은)는 지능형 에이전트의 한 예입니다. (한글 5글자)',
+                        answer: '로봇청소기'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '수집된 데이터와 경험을 바탕으로 이동 경로를 재설정하는 등 더 효율적인 방안을 찾는 세부 지능은 (      )입니다. (한글 2글자)',
+                        answer: '학습'
+                    },
+
+                    // --- 1-1. 드래그 앤 드롭 5개 (10-14) [3개 보기] ---
+                    {
+                        type: 'drag',
+                        prompt: '인공지능의 세부 지능과 그 설명을 올바르게 연결하세요.',
+                        items: ['문제 해결', '추론', '인식'],
+                        targets: [
+                            { id: 'def1', text: '안전하게 이동할 다양한 변수를 고려한 경로 설정' },
+                            { id: 'def2', text: '수집된 데이터로 지질학적 구조를 분석함' },
+                            { id: 'def3', text: '센서로 주변 장애물을 파악함' }
+                        ],
+                        answer: { 'def1': '문제 해결', 'def2': '추론', 'def3': '인식' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: '인공지능 활용 분야와 사례를 올바르게 연결하세요.',
+                        items: ['교통 분야', '의료 분야', '챗봇 시스템'],
+                        targets: [
+                            { id: 'def1', text: '실시간 데이터 분석으로 교통난 해소 방안 제시' },
+                            { id: 'def2', text: '의료용 이미지 분석으로 진단 보조' },
+                            { id: 'def3', text: '사용자와 대화하며 만족도를 높임' }
+                        ],
+                        answer: { 'def1': '교통 분야', 'def2': '의료 분야', 'def3': '챗봇 시스템' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: '지능형 에이전트의 예시와 그 목표를 올바르게 연결하세요.',
+                        items: ['로봇 청소기', '자율주행 자동차', '맞춤형 도서 추천'],
+                        targets: [
+                            { id: 'def1', text: '장애물을 피해 집안을 깨끗이 청소함' },
+                            { id: 'def2', text: '주변 환경을 인식하고 목적지까지 안전하게 주행' },
+                            { id: 'def3', text: '사용자의 구매 이력을 분석하여 상품을 제안' }
+                        ],
+                        answer: { 'def1': '로봇 청소기', 'def2': '자율주행 자동차', 'def3': '맞춤형 도서 추천' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: '세부 지능과 그 활동을 올바르게 연결하세요.',
+                        items: ['인식', '생성', '학습'],
+                        targets: [
+                            { id: 'def1', text: '센서로 주변 장애물을 파악함' },
+                            { id: 'def2', text: '데이터를 바탕으로 보고서를 작성함' },
+                            { id: 'def3', text: '경험을 바탕으로 이동 경로를 재설정함' }
+                        ],
+                        answer: { 'def1': '인식', 'def2': '생성', 'def3': '학습' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: '소프트웨어 유형과 그 특징을 올바르게 연결하세요.',
+                        items: ['일반 소프트웨어', '인공지능 소프트웨어', '지능형 에이전트'],
+                        targets: [
+                            { id: 'def1', text: '명시적 프로그래밍, 100% 정확한 결과' },
+                            { id: 'def2', text: '데이터 기반 모델, 작은 오류와 실수 가능' },
+                            { id: 'def3', text: '환경과 상호작용하며 자율적으로 목표 달성' }
+                        ],
+                        answer: { 'def1': '일반 소프트웨어', 'def2': '인공지능 소프트웨어', 'def3': '지능형 에이전트' }
+                    }
+                ]
+            },
+            'unit1_2': {
+                title: '1-2. 인공지능과 탐색',
+                questions: [
+                    // --- 1-2. 선택형 5개 (0-4) ---
+                    {
+                        type: 'mcq',
+                        prompt: '인공지능에서 ‘현재 상태와 목표 상태 사이에 차이가 있는 상황’을 무엇이라고 정의하나요?',
+                        options: ['탐색', '휴리스틱', '문제', '에이전트'],
+                        answer: '문제'
+                    },
+                    {
+                        type: 'mcq',
+                        prompt: '문제에서 사전에 주어진 정보만 가지고 모든 상태를 테스트하는 탐색 전략은 무엇인가요?',
+                        options: ['지능적 탐색', '맹목적 탐색', 'A* 탐색', '휴리스틱 탐색'],
+                        answer: '맹목적 탐색'
+                    },
+                    // [수정] 이미지 문제를 텍스트 문제로 교체
+                    {
+                        type: 'mcq',
+                        prompt: '트리 탐색에서 같은 레벨(깊이)에 있는 노드들을 모두 방문한 후, 다음 레벨로 이동하는 탐색 방법은 무엇인가요?',
+                        options: ['깊이 우선 탐색', '너비 우선 탐색', 'A* 탐색', '최소최대 알고리즘'],
+                        answer: '너비 우선 탐색'
+                    },
+                    {
+                        type: 'mcq',
+                        prompt: '탐색 시간을 줄이기 위해 사용하는, 경험적인 추정값이나 지식을 무엇이라고 하나요?',
+                        options: ['알고리즘', '휴리스틱', '상태 공간', '노드'],
+                        answer: '휴리스틱'
+                    },
+                    {
+                        type: 'mcq',
+                        prompt: '바둑이나 틱택토 게임처럼 상대방이 나에게 불리하게 두는 상황을 고려하는 탐색은?',
+                        options: ['경로 탐색', '너비 우선 탐색', '게임 트리 탐색', '깊이 우선 탐색'],
+                        answer: '게임 트리 탐색'
+                    },
+
+                    // --- 1-2. 단답형 5개 (5-9) ---
+                    {
+                        type: 'short',
+                        prompt: '맹목적 탐색은 다른 말로 (      ) 탐색 전략이라고도 합니다. (한글 3글자)',
+                        answer: '무정보'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '트리 탐색에서 세로 방향(깊이)으로 먼저 진행하는 탐색 방법은 (      )입니다. (한글 6글자)',
+                        answer: '깊이우선탐색'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '문제 해결을 위한 효율적인 방법으로, 다양한 알고리즘을 사용하여 해결책을 찾는 과정을 (      )이라고 합니다. (한글 2글자)',
+                        answer: '탐색'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '휴리스틱 정보를 사용하는 대표적인 경로 탐색 알고리즘으로, 지도 앱 등에서 활용되는 것은 (      ) 알고리즘입니다. (영문 2글자, * 포함)',
+                        answer: 'A*'
+                    },
+                    {
+                        type: 'short',
+                        prompt: '게임 트리 탐색에서 나와 상대방의 모든 가능한 상태를 테스트하여 유리한 위치를 결정하는 데 사용되는 기본 알고리즘은 (      ) 알고리즘입니다. (한글 4글자 또는 영문 6글자)',
+                        answer: '최소최대',
+                        alt_answer: 'min-max' // 대체 정답
+                    },
+
+                    // --- 1-2. 드래그 앤 드롭 5개 (10-14) [3개 보기] ---
+                    {
+                        type: 'drag',
+                        prompt: '탐색의 종류와 그 설명을 올바르게 연결하세요.',
+                        items: ['맹목적 탐색', '지능적 탐색', 'A* 알고리즘'],
+                        targets: [
+                            { id: 'def1', text: '사전에 주어진 정보만 사용함 (무정보 탐색)' },
+                            { id: 'def2', text: '경험적 지식(휴리스틱)을 추가로 사용함' },
+                            { id: 'def3', text: 'g(n) + h(n) 값을 사용하는 대표적 지능적 탐색' }
+                        ],
+                        answer: { 'def1': '맹목적 탐색', 'def2': '지능적 탐색', 'def3': 'A* 알고리즘' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: '주요 탐색 방법을 설명과 연결하세요.',
+                        items: ['너비 우선 탐색', '깊이 우선 탐색', '최소최대 알고리즘'],
+                        targets: [
+                            { id: 'def1', text: '트리에서 가로(레벨) 방향으로 먼저 탐색' },
+                            { id: 'def2', text: '트리에서 세로(깊이) 방향으로 먼저 탐색' },
+                            { id: 'def3', text: '게임 트리에서 상대방의 수를 고려하여 탐색' }
+                        ],
+                        answer: { 'def1': '너비 우선 탐색', 'def2': '깊이 우선 탐색', 'def3': '최소최대 알고리즘' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: 'A* 알고리즘의 비용 함수 f(n) = g(n) + h(n)에서 각 기호의 의미를 연결하세요.',
+                        items: ['g(n)', 'h(n)', 'f(n)'],
+                        targets: [
+                            { id: 'def1', text: '초기 상태에서 현재 상태까지의 실제 비용' },
+                            { id: 'def2', text: '현재 상태에서 목표 상태까지의 추정 비용 (휴리스틱)' },
+                            { id: 'def3', text: '초기 상태부터 목표까지의 총 예상 비용' }
+                        ],
+                        answer: { 'def1': 'g(n)', 'def2': 'h(n)', 'def3': 'f(n)' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: '탐색 문제의 해결 사례를 연결하세요.',
+                        items: ['경로 탐색 (A*)', '게임 트리 탐색 (Min-Max)', '맹목적 탐색 (BFS)'],
+                        targets: [
+                            { id: 'def1', text: '지도 앱에서 최단 경로 찾기' },
+                            { id: 'def2', text: '틱택토 게임에서 이기는 수 찾기' },
+                            { id: 'def3', text: '레벨 순서대로 모든 노드를 방문하기' }
+                        ],
+                        answer: { 'def1': '경로 탐색 (A*)', 'def2': '게임 트리 탐색 (Min-Max)', 'def3': '맹목적 탐색 (BFS)' }
+                    },
+                    {
+                        type: 'drag',
+                        prompt: '탐색 용어와 그 의미를 연결하세요.',
+                        items: ['문제', '휴리스틱', '탐색'],
+                        targets: [
+                            { id: 'def1', text: '현재 상태와 목표 상태 사이의 차이가 있는 상황' },
+                            { id: 'def2', text: '탐색 시간을 줄이기 위한 경험적 지식 또는 추정값' },
+                            { id: 'def3', text: '다양한 알고리즘을 사용하여 해결책을 찾는 과정' }
+                        ],
+                        answer: { 'def1': '문제', 'def2': '휴리스틱', 'def3': '탐색' }
+                    }
+                ]
+            }
+        };
+
+        // --- 2. 전역 변수 ---
+        let currentUnitId = '';
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let sectionScores = { mcq: 0, short: 0, drag: 0 };
+        const SECTION_LENGTH = 5;
+
+        // --- 3. DOM 요소 ---
+        const screens = document.querySelectorAll('.screen');
+        const selectionScreen = document.getElementById('selectionScreen');
+        const quizScreen = document.getElementById('quizScreen');
+        const resultScreen = document.getElementById('resultScreen');
+
+        const quizTitle = document.getElementById('quizTitle');
+        const progressText = document.getElementById('progressText');
+        const questionContainer = document.getElementById('questionContainer');
+        const navigation = document.getElementById('navigation');
+        
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const feedbackContainer = document.getElementById('feedbackContainer');
+        const scoreText = document.getElementById('scoreText');
+
+        // --- 4. 화면 전환 함수 ---
+        function showScreen(screenId) {
+            screens.forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+			// [수정] 배열 섞기 (Fisher-Yates Shuffle)
+        function shuffleArray(array) {
+            // 원본 배열을 수정하지 않기 위해 복사본을 만듭니다.
+            let newArray = array.slice(); 
+            for (let i = newArray.length - 1; i > 0; i--) {
+                // 0부터 i까지의 무작위 인덱스 j
+                const j = Math.floor(Math.random() * (i + 1));
+                // i번째 요소와 j번째 요소를 맞바꿉니다.
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // --- 5. 퀴즈 시작 ---
+        function startQuiz(unitId) {
+            currentUnitId = unitId;
+            
+            // --- [수정] 문제 순서 섞기 ---
+            const originalQuestions = allQuestions[unitId].questions;
+            
+            // 1. 유형별로 문제 분리
+            const mcqQuestions = originalQuestions.slice(0, 5);
+            const shortQuestions = originalQuestions.slice(5, 10);
+            const dragQuestions = originalQuestions.slice(10, 15);
+
+            // 2. 각 유형별로 문제 섞기
+            const shuffledMCQ = shuffleArray(mcqQuestions);
+            const shuffledShort = shuffleArray(shortQuestions);
+            const shuffledDrag = shuffleArray(dragQuestions);
+
+            // 3. 섞인 문제를 다시 순서대로 합치기
+            currentQuestions = [...shuffledMCQ, ...shuffledShort, ...shuffledDrag];
+            // --- [수정] 완료 ---
+            
+            quizTitle.textContent = allQuestions[unitId].title;
+            
+            currentQuestionIndex = 0;
+            sectionScores = { mcq: 0, short: 0, drag: 0 };
+            
+            // userAnswers는 이제 섞인 currentQuestions를 기반으로 생성됩니다.
+            userAnswers = currentQuestions.map(q => {
+                if (q.type === 'drag') {
+                    return q.targets.reduce((acc, target) => {
+                        acc[target.id] = null;
+                        return acc;
+                    }, {});
+                }
+                return '';
+            });
+
+            showScreen('quizScreen');
+            navigation.style.display = 'flex';
+            
+            const oldBreakdown = document.getElementById('finalScoreBreakdown');
+            if (oldBreakdown) oldBreakdown.remove();
+
+            displayQuestion(0);
+        }
+
+        // --- 유형 이름 반환 헬퍼 ---
+        function getSectionName(type) {
+            switch (type) {
+                case 'mcq': return '선택형';
+                case 'short': return '단답형';
+                case 'drag': return '드래그 앤 드롭';
+                default: return '퀴즈';
+            }
+        }
+
+        // --- 6. 문제 표시 ---
+        function displayQuestion(globalIndex) {
+            currentQuestionIndex = globalIndex;
+            const question = currentQuestions[globalIndex];
+            
+            const sectionIndex = Math.floor(globalIndex / SECTION_LENGTH);
+            const indexInSection = globalIndex % SECTION_LENGTH;
+            const sectionType = ['mcq', 'short', 'drag'][sectionIndex];
+            
+            questionContainer.innerHTML = '';
+            feedbackContainer.style.display = 'none'; 
+            submitBtn.style.display = 'none';
+
+            progressText.textContent = `${getSectionName(sectionType)} 문제 ${indexInSection + 1} / ${SECTION_LENGTH}`;
+
+            // 프롬프트 (질문)
+            const promptEl = document.createElement('div');
+            promptEl.className = 'question-prompt';
+            promptEl.textContent = question.prompt; // [수정] 텍스트 전용
+            questionContainer.appendChild(promptEl);
+
+            switch (question.type) {
+                case 'mcq':
+                    buildMCQ(question);
+                    break;
+                case 'short':
+                    buildShortAnswer(question);
+                    break;
+                case 'drag':
+                    buildDragDrop(question);
+                    break;
+            }
+
+            prevBtn.disabled = (indexInSection === 0); 
+            
+            if (indexInSection === SECTION_LENGTH - 1) {
+                nextBtn.textContent = `${getSectionName(sectionType)} 결과 확인`;
+            } else {
+                nextBtn.textContent = '다음';
+            }
+            nextBtn.disabled = false;
+            nextBtn.onclick = () => changeQuestion(1);
+        }
+
+        // 6-1. 선택형 문제 생성
+        function buildMCQ(question) {
+            const optionsList = document.createElement('ul');
+            optionsList.className = 'mcq-options';
+            
+            question.options.forEach(optionText => {
+                const optionItem = document.createElement('li');
+                optionItem.className = 'mcq-option';
+                
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = `q${currentQuestionIndex}`;
+                radio.value = optionText;
+                
+                const label = document.createElement('label');
+                label.textContent = optionText;
+                
+                radio.onchange = () => {
+                    userAnswers[currentQuestionIndex] = radio.value;
+                    document.querySelectorAll('.mcq-option').forEach(li => li.classList.remove('selected'));
+                    optionItem.classList.add('selected');
+                };
+                
+                optionItem.onclick = () => {
+                    radio.click();
+                };
+
+                if (userAnswers[currentQuestionIndex] === optionText) {
+                    radio.checked = true;
+                    optionItem.classList.add('selected');
+                }
+
+                optionItem.prepend(radio);
+                optionItem.appendChild(label);
+                optionsList.appendChild(optionItem);
+            });
+            questionContainer.appendChild(optionsList);
+        }
+
+        // 6-2. 단답형 문제 생성
+        function buildShortAnswer(question) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'short-answer-input';
+            input.placeholder = '정답을 입력하세요...';
+            
+            input.oninput = () => {
+                userAnswers[currentQuestionIndex] = input.value.trim().replace(/\s+/g, '');
+            };
+
+            if (userAnswers[currentQuestionIndex]) {
+                input.value = userAnswers[currentQuestionIndex];
+            }
+            
+            questionContainer.appendChild(input);
+        }
+
+        // 6-3. 드래그앤드롭 문제 생성
+        function buildDragDrop(question) {
+            const container = document.createElement('div');
+            container.className = 'drag-drop-container';
+            
+            const dragContainer = document.createElement('div');
+            dragContainer.className = 'drag-container';
+            
+            const dropContainer = document.createElement('div');
+            dropContainer.className = 'drop-container';
+
+            question.items.forEach(itemText => {
+                const draggable = document.createElement('div');
+                draggable.className = 'draggable';
+                draggable.textContent = itemText;
+                draggable.id = `drag-${itemText.replace(/\s/g, '-')}`;
+                draggable.draggable = true;
+
+                draggable.addEventListener('dragstart', dragStart);
+                draggable.addEventListener('dragend', dragEnd);
+                
+                const savedDropZoneId = Object.keys(userAnswers[currentQuestionIndex]).find(
+                    zoneId => userAnswers[currentQuestionIndex][zoneId] === itemText
+                );
+
+                if (!savedDropZoneId) {
+                    dragContainer.appendChild(draggable);
+                }
+            });
+
+            question.targets.forEach(target => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'drop-zone-wrapper';
+
+                const dropZone = document.createElement('div');
+                dropZone.className = 'drop-zone';
+                dropZone.dataset.dropId = target.id;
+
+                dropZone.addEventListener('dragover', dragOver);
+                dropZone.addEventListener('dragenter', dragEnter);
+                dropZone.addEventListener('dragleave', dragLeave);
+                dropZone.addEventListener('drop', drop);
+
+                const definition = document.createElement('div');
+                definition.className = 'drop-definition';
+                definition.textContent = target.text;
+
+                const savedItemText = userAnswers[currentQuestionIndex][target.id];
+                if (savedItemText) {
+                    const draggable = document.createElement('div');
+                    draggable.className = 'draggable';
+                    draggable.textContent = savedItemText;
+                    draggable.id = `drag-${savedItemText.replace(/\s/g, '-')}`;
+                    draggable.draggable = true;
+                    draggable.addEventListener('dragstart', dragStart);
+                    draggable.addEventListener('dragend', dragEnd);
+                    dropZone.appendChild(draggable);
+                }
+
+                wrapper.appendChild(dropZone);
+                wrapper.appendChild(definition);
+                dropContainer.appendChild(wrapper);
+            });
+
+            container.appendChild(dragContainer);
+            container.appendChild(dropContainer);
+            questionContainer.appendChild(container);
+        }
+
+
+        // --- 7. 드래그 이벤트 핸들러 ---
+        let draggedItem = null;
+
+        function dragStart(e) {
+            draggedItem = e.target;
+            e.dataTransfer.setData('text/plain', draggedItem.textContent);
+            setTimeout(() => e.target.classList.add('dragging'), 0);
+        }
+
+        function dragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedItem = null;
+        }
+
+        function dragOver(e) {
+            e.preventDefault();
+        }
+
+        function dragEnter(e) {
+            e.preventDefault();
+            if (e.target.classList.contains('drop-zone')) {
+                e.target.classList.add('drag-over');
+            }
+        }
+
+        function dragLeave(e) {
+            if (e.target.classList.contains('drop-zone')) {
+                e.target.classList.remove('drag-over');
+            }
+        }
+
+        function drop(e) {
+            e.preventDefault();
+            const dropZone = e.target.closest('.drop-zone');
+            if (!dropZone || !draggedItem) return;
+
+            dropZone.classList.remove('drag-over');
+            
+            const dropZoneId = dropZone.dataset.dropId;
+            const itemText = draggedItem.textContent;
+
+            const oldZoneId = Object.keys(userAnswers[currentQuestionIndex]).find(
+                zoneId => userAnswers[currentQuestionIndex][zoneId] === itemText
+            );
+            if (oldZoneId) {
+                userAnswers[currentQuestionIndex][oldZoneId] = null;
+            }
+
+            if (dropZone.children.length > 0) {
+                const existingItem = dropZone.firstElementChild;
+                document.querySelector('.drag-container').appendChild(existingItem);
+                
+                const existingItemText = existingItem.textContent;
+                const oldZoneIdForExisting = Object.keys(userAnswers[currentQuestionIndex]).find(
+                    zoneId => userAnswers[currentQuestionIndex][zoneId] === existingItemText
+                );
+                 if (oldZoneIdForExisting) {
+                    userAnswers[currentQuestionIndex][oldZoneIdForExisting] = null;
+                }
+            }
+
+            dropZone.appendChild(draggedItem);
+            userAnswers[currentQuestionIndex][dropZoneId] = itemText;
+        }
+
+
+        // --- 8. 유형별 정답 확인 ---
+        function checkSectionAnswers() {
+            let sectionCorrect = 0;
+            const sectionIndex = Math.floor(currentQuestionIndex / SECTION_LENGTH);
+            const sectionType = ['mcq', 'short', 'drag'][sectionIndex];
+            const startIndex = sectionIndex * SECTION_LENGTH;
+            const endIndex = startIndex + SECTION_LENGTH;
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const question = currentQuestions[i];
+                const userAnswer = userAnswers[i];
+                let isCorrect = false;
+
+                switch (question.type) {
+                    case 'mcq':
+                        isCorrect = (userAnswer === question.answer);
+                        break;
+                    case 'short':
+                        const normalizedAnswer = (userAnswer || '').toLowerCase();
+                        const correctAnswer = question.answer.toLowerCase();
+                        const altAnswer = question.alt_answer ? question.alt_answer.toLowerCase() : null;
+                        isCorrect = (normalizedAnswer === correctAnswer) || (altAnswer && normalizedAnswer === altAnswer);
+                        break;
+                    case 'drag':
+                        isCorrect = JSON.stringify(userAnswer) === JSON.stringify(question.answer);
+                        break;
+                }
+                if (isCorrect) sectionCorrect++;
+            }
+
+            sectionScores[sectionType] = sectionCorrect;
+            showSectionResult(sectionType, sectionCorrect);
+        }
+
+        // --- 9. 유형별 결과 표시 ---
+        function showSectionResult(sectionType, score) {
+            navigation.style.display = 'none';
+            feedbackContainer.style.display = 'none';
+
+            let nextSectionButtonText = '';
+            let nextAction;
+
+            if (sectionType === 'mcq') {
+                nextSectionButtonText = '단답형 문제 풀기';
+                nextAction = moveToNextSection;
+            } else if (sectionType === 'short') {
+                nextSectionButtonText = '드래그 앤 드롭 풀기';
+                nextAction = moveToNextSection;
+            } else if (sectionType === 'drag') {
+                nextSectionButtonText = '최종 결과 보기';
+                nextAction = showFinalResults;
+            }
+            
+            questionContainer.innerHTML = `
+                <div class="section-result">
+                    <h2>${getSectionName(sectionType)} 결과</h2>
+                    <p class="section-score-text">${SECTION_LENGTH} 문제 중 ${score} 개 정답!</p>
+                    <button id="nextSectionBtn" class="nav-btn">${nextSectionButtonText}</button>
+                </div>
+            `;
+            
+            document.getElementById('nextSectionBtn').onclick = nextAction;
+        }
+
+        // --- 10. 다음 유형으로 이동 ---
+        function moveToNextSection() {
+            navigation.style.display = 'flex';
+            const nextQuestionIndex = currentQuestionIndex + 1;
+            if (nextQuestionIndex < currentQuestions.length) {
+                displayQuestion(nextQuestionIndex);
+            } else {
+                showFinalResults();
+            }
+        }
+
+
+        // --- 11. 문제 이동 ---
+        function changeQuestion(direction) {
+            const newIndex = currentQuestionIndex + direction;
+            const indexInSection = currentQuestionIndex % SECTION_LENGTH;
+
+            if (direction === 1 && indexInSection === SECTION_LENGTH - 1) {
+                checkSectionAnswers();
+            } else if (newIndex >= 0 && newIndex < currentQuestions.length) {
+                const currentSection = Math.floor(currentQuestionIndex / SECTION_LENGTH);
+                const newSection = Math.floor(newIndex / SECTION_LENGTH);
+                
+                if (direction === -1 && currentSection !== newSection) {
+                    return;
+                }
+                displayQuestion(newIndex);
+            }
+        }
+        
+        // --- 12. 최종 결과 표시 ---
+        function showFinalResults() {
+            showScreen('resultScreen');
+            const totalScore = sectionScores.mcq + sectionScores.short + sectionScores.drag;
+            scoreText.textContent = `총 ${totalScore} / ${currentQuestions.length}`;
+
+            const oldBreakdown = document.getElementById('finalScoreBreakdown');
+            if (oldBreakdown) oldBreakdown.remove();
+            
+            const breakdownHTML = `
+                <div id="finalScoreBreakdown">
+                    <p>선택형: ${sectionScores.mcq} / ${SECTION_LENGTH}</p>
+                    <p>단답형: ${sectionScores.short} / ${SECTION_LENGTH}</p>
+                    <p>드래그 앤 드롭: ${sectionScores.drag} / ${SECTION_LENGTH}</p>
+                </div>
+            `;
+            scoreText.insertAdjacentHTML('afterend', breakdownHTML);
+
+            nextBtn.textContent = '다음';
+            nextBtn.onclick = () => changeQuestion(1);
+        }
+
+        // --- 13. 퀴즈 다시 시작 ---
+        function restartQuiz() {
+            showScreen('selectionScreen');
+        }
+
+    </script>
+</body>
+</html>
